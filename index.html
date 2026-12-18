@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficha Editável - Sarthis Telvanni | Mundo das Fendas</title>
+  <style>
+    :root {
+      --bg-dark: #0d0c11; --bg-panel: #16141e; --bg-card: #1e1b29; --border: #322c44;
+      --accent-purple: #8b5cf6; --accent-red: #ef4444; --accent-blue: #3b82f6; --accent-gold: #eab308;
+      --text-main: #f3f4f6; --text-muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg-dark); color: var(--text-main); padding: 20px; line-height: 1.5; }
+    .container { max-width: 1150px; margin: 0 auto; }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: var(--bg-panel); padding: 12px 20px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px; gap: 10px; }
+    .top-bar-title { font-weight: bold; letter-spacing: 1px; color: var(--accent-purple); font-size: 0.95rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sync { font-size: 0.8rem; padding: 4px 10px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted); }
+    .sync.ok { color: #86efac; border-color: #16a34a; }
+    .sync.off { color: #fca5a5; border-color: var(--accent-red); }
+    button { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+    button:hover { border-color: var(--accent-purple); background: #282436; }
+
+    /* ===== BARRA DE ROLAGEM ===== */
+    .roll-bar { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--bg-panel); border: 1px solid var(--accent-purple); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.95rem; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+    .roll-bar button { padding: 6px 12px; font-size: 0.9rem; border-radius: 7px; }
+    .rb-icon { font-size: 1.6rem; }
+    .rb-lbl { font-size: 0.8rem; color: var(--text-muted); align-self: center; margin-right: 2px; }
+    .rb-group { display: flex; gap: 4px; align-items: center; }
+    .rm-btn.on { background: var(--accent-purple); border-color: var(--accent-purple); color: #fff; }
+    .rm-btn.on[data-m="d"] { background: var(--accent-red); border-color: var(--accent-red); }
+    .rm-btn.on[data-m="a"] { background: #16a34a; border-color: #16a34a; }
+    .roll-bar input { width: 120px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; font-size: 0.95rem; }
+    .rb-out { flex: 1; min-width: 240px; display: flex; align-items: baseline; gap: 10px; overflow: hidden; }
+    .rb-out b { font-size: 2rem; line-height: 1; color: #fff; }
+    .rb-out b.crit { color: var(--accent-gold); }
+    .rb-out b.fail { color: var(--accent-red); }
+    .rb-det { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #roll-hist { display: none; position: absolute; top: 100%; right: 0; margin-top: 4px; width: 300px; max-width: 94vw; max-height: 220px; overflow: auto; background: var(--bg-panel); border: 1px solid var(--accent-purple); border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; }
+    #roll-hist.open { display: block; }
+    #roll-hist div { padding: 3px 0; border-bottom: 1px solid var(--border); color: var(--text-muted); }
+    #roll-hist b { color: var(--text-main); }
+    .rk { cursor: pointer; }
+    .rk:hover { color: var(--accent-purple); text-decoration: underline dotted; }
+    .adv-btn { padding: 2px 8px !important; font-size: 0.72rem !important; margin-top: 6px; border-radius: 10px !important; color: var(--text-muted); }
+    td .adv-btn { margin-top: 0; }
+    .adv-btn[data-adv="a"] { background: rgba(22,163,74,.25); border-color: #16a34a; color: #86efac; }
+    .adv-btn[data-adv="d"] { background: rgba(239,68,68,.25); border-color: var(--accent-red); color: #fca5a5; }
+
+    .char-header { display: grid; grid-template-columns: 220px 1fr; gap: 24px; background: linear-gradient(145deg, #181522, #12101a); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+    @media (max-width: 768px) { .char-header { grid-template-columns: 1fr; } }
+    .portrait-box { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; border: 2px solid var(--accent-purple); background: #0a090d; box-shadow: 0 0 20px rgba(139, 92, 246, 0.2); }
+    .portrait-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .upload-btn { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: rgba(13, 12, 17, 0.88); color: #fff; border: 1px solid var(--accent-purple); padding: 5px 12px; font-size: 0.75rem; border-radius: 20px; cursor: pointer; white-space: nowrap; opacity: 0.9; }
+    .upload-btn:hover { opacity: 1; background: var(--accent-purple); }
+    .char-info h1 { font-size: 2rem; color: #fff; margin-bottom: 4px; }
+    .subtitle { color: var(--accent-purple); font-weight: 600; font-size: 0.95rem; margin-bottom: 16px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 18px; font-size: 0.9rem; }
+    .meta-item { background: var(--bg-card); padding: 8px 12px; border-radius: 6px; border-left: 3px solid var(--accent-purple); }
+    .meta-item span { display: block; font-size: 0.75rem; color: var(--text-muted); }
+    .vitals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+    .vital-card { background: var(--bg-card); border: 1px solid var(--border); padding: 12px; border-radius: 8px; text-align: center; }
+    .vital-card.hp { border-top: 3px solid var(--accent-red); }
+    .vital-card.mp { border-top: 3px solid var(--accent-blue); }
+    .vital-card.ap { border-top: 3px solid var(--accent-gold); }
+    .vital-card.ca { border-top: 3px solid #10b981; }
+    .vital-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+    .vital-value { font-size: 1.3rem; font-weight: bold; }
+    [contenteditable="true"] { outline: none; border-bottom: 1px dashed rgba(255, 255, 255, 0.25); padding: 0 3px; transition: background 0.2s; }
+    [contenteditable="true"]:focus { background: rgba(139, 92, 246, 0.2); border-bottom-color: var(--accent-purple); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .tab-btn { background: var(--bg-panel); border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; font-weight: 600; color: var(--text-muted); }
+    .tab-btn.active { background: var(--accent-purple); color: #fff; border-color: var(--accent-purple); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    .panel h2 { font-size: 1.2rem; margin-bottom: 14px; color: #e9d5ff; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .attr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .attr-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+    .attr-name { font-size: 0.85rem; color: var(--text-muted); }
+    .attr-score { font-size: 1.5rem; font-weight: bold; margin: 4px 0; }
+    .attr-mod { display: inline-block; background: rgba(139, 92, 246, 0.2); color: #c4b5fd; padding: 2px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; background: rgba(0, 0, 0, 0.2); }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .summon-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+    .summon-header { display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: start; margin-bottom: 16px; }
+    @media (max-width: 650px) { .summon-header { grid-template-columns: 1fr; } }
+    .summon-portrait { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; border: 2px solid var(--border); background: #0a090d; }
+    .summon-portrait.fire { border-color: #f97316; box-shadow: 0 0 15px rgba(249, 115, 22, 0.25); }
+    .summon-portrait.dark { border-color: #ef4444; box-shadow: 0 0 15px rgba(239, 68, 68, 0.25); }
+    .summon-portrait.water { border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
+    .summon-portrait.chaos { border-color: #a855f7; border-style: dashed; }
+    .summon-portrait img { width: 100%; height: 100%; object-fit: cover; }
+    .summon-title { font-size: 1.35rem; color: #fff; margin-bottom: 4px; }
+    .summon-tag { display: inline-block; font-size: 0.8rem; padding: 3px 10px; border-radius: 12px; background: var(--bg-card); color: #c4b5fd; margin-bottom: 12px; }
+    .mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 8px; }
+    .mini-box { background: var(--bg-card); padding: 8px; border-radius: 6px; font-size: 0.85rem; }
+    .mini-box strong { display: block; font-size: 0.72rem; color: var(--text-muted); }
+    .spell-item { background: var(--bg-card); padding: 12px 15px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid var(--accent-purple); }
+    .list-item { margin-bottom: 10px; padding-left: 12px; border-left: 2px solid var(--accent-purple); }
+    textarea.notes-area { width: 100%; min-height: 180px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-size: 0.95rem; resize: vertical; }
+    @media print {
+      .top-bar, .tabs, .upload-btn, .roll-bar { display: none !important; }
+      .tab-content { display: block !important; }
+      body { background: #fff; color: #000; }
+      .panel, .char-header, .summon-card, .attr-box, .vital-card, .meta-item, .spell-item, .mini-box { background: #fff !important; color: #000 !important; border: 1px solid #ccc !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="top-bar">
+    <div class="top-bar-title">MUNDO DAS FENDAS • SARTHIS TELVANNI (CAP NÍVEL 4)</div>
+    <div class="actions">
+      <span id="sync-status" class="sync">⏳ Conectando…</span>
+      <button onclick="saveData(true)">💾 Salvar Agora</button>
+      <button onclick="window.print()">🖨 Imprimir / PDF</button>
+      <button onclick="resetSheet()">↺ Resetar Padrão</button>
+    </div>
+  </div>
+
+  <!-- BARRA DE ROLAGEM DE DADOS -->
+  <div class="roll-bar" id="roll-bar">
+    <span class="rb-icon">🎲</span>
+    <div class="rb-group" title="Situação do momento: soma com a Vant./Desv. do atributo (se forem opostas, se anulam)">
+      <span class="rb-lbl">Situação:</span>
+      <button class="rm-btn on" data-m="n">Normal</button>
+      <button class="rm-btn" data-m="a">Vantagem</button>
+      <button class="rm-btn" data-m="d">Desvantagem</button>
+    </div>
+    <div class="rb-group">
+      <button data-d="1d4">d4</button><button data-d="1d6">d6</button><button data-d="1d8">d8</button><button data-d="1d10">d10</button><button data-d="1d12">d12</button><button data-d="1d20">d20</button><button data-d="1d100">d100</button>
+    </div>
+    <div class="rb-group"><input type="text" id="roll-expr" placeholder="ex.: 2d8+3" /><button id="roll-go">Rolar</button></div>
+    <div class="rb-out" id="roll-out"><span class="rb-det">Clique no nome de um atributo/perícia, ou Ctrl+clique num dado (ex.: 2d8)</span></div>
+    <button id="hist-btn" title="Histórico de rolagens">📜</button>
+    <div id="roll-hist"></div>
+  </div>
+
+  <div class="char-header">
+    <div class="portrait-box">
+      <img id="img-sarthis" src="sarthis.png" alt="Retrato de Sarthis Telvanni" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%2314111d%22/><text x=%2250%25%22 y=%2248%25%22 fill=%22%238b5cf6%22 font-family=%22sans-serif%22 font-size=%2216%22 text-anchor=%22middle%22>Sarthis Telvanni</text><text x=%2250%25%22 y=%2255%25%22 fill=%22%239ca3af%22 font-family=%22sans-serif%22 font-size=%2212%22 text-anchor=%22middle%22>Clique em Alterar Foto</text></svg>'" />
+      <label class="upload-btn">
+        📷 Alterar Foto
+        <input type="file" accept="image/*" style="display:none" onchange="updateImage(event, 'img-sarthis')" />
+      </label>
+    </div>
+
+    <div class="char-info">
+      <h1 contenteditable="true">Sarthis Telvanni</h1>
+      <div class="subtitle" contenteditable="true">INVOCADOR • NÍVEL 4 (Cap Inicial) • Nível Praticante • Necromancer</div>
+
+      <div class="meta-grid">
+        <div class="meta-item"><span>Raça & Vínculo</span><div contenteditable="true">Elfo Negro — Abraço do Grande Espírito da Escuridão</div></div>
+        <div class="meta-item"><span>Foco Arcano</span><div contenteditable="true">Grimório de Invocação</div></div>
+        <div class="meta-item"><span>Afinidades Elementais</span><div contenteditable="true">Fogo · Terra · Trevas</div></div>
+        <div class="meta-item"><span>Domínio (Regra PDF)</span><div contenteditable="true">III Praticante (PC Máx 12 • Invest. Máx 40%)</div></div>
+      </div>
+
+      <div class="vitals-grid">
+        <div class="vital-card hp"><div class="vital-label">Vida (HP)</div><div class="vital-value"><span contenteditable="true">65</span> / <span contenteditable="true">65</span></div></div>
+        <div class="vital-card mp"><div class="vital-label">Mana (MP)</div><div class="vital-value"><span contenteditable="true">88</span> / <span contenteditable="true">88</span></div></div>
+        <div class="vital-card ap"><div class="vital-label">Aura (AP)</div><div class="vital-value"><span contenteditable="true">41</span> / <span contenteditable="true">41</span></div></div>
+        <div class="vital-card ca"><div class="vital-label">Classe de Armadura</div><div class="vital-value" contenteditable="true">0 (Ref: 13)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openTab(event, 'tab-atributos')">📜 Atributos, Perícias & Domínios</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-habilidades')">💀 Habilidades, Magias & Raça</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-invocacoes')">🔮 Seres Invocados (Salamandra, Devon, Sylph & Caos)</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-bencaos')">⚖ Bênçãos, Maldições & Defeitos</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-notas')">📝 Anotações & Futuras Alterações</button>
+  </div>
+
+  <!-- ABA 1: ATRIBUTOS -->
+  <div id="tab-atributos" class="tab-content active">
+    <div class="panel">
+      <h2>Atributos de Sarthis Telvanni (Clique no nome para rolar · no valor para editar · no botão para Vant./Desv.)</h2>
+      <div class="attr-grid">
+        <div class="attr-box"><div class="attr-name rk">Força</div><div class="attr-score" contenteditable="true">7</div><div class="attr-mod" contenteditable="true">-2</div><div><button class="adv-btn" data-adv="d"></button></div></div>
+        <div class="attr-box"><div class="attr-name rk">Constituição</div><div class="attr-score" contenteditable="true">17</div><div class="attr-mod" contenteditable="true">+4</div><div><button class="adv-btn" data-adv="n"></button></div></div>
+        <div class="attr-box"><div class="attr-name rk">Destreza</div><div class="attr-score" contenteditable="true">16</div><div class="attr-mod" contenteditable="true">+3</div><div><button class="adv-btn" data-adv="n"></button></div></div>
+        <div class="attr-box"><div class="attr-name rk">Inteligência</div><div class="attr-score" contenteditable="true">18</div><div class="attr-mod" contenteditable="true">+4</div><div><button class="adv-btn" data-adv="a"></button></div></div>
+        <div class="attr-box"><div class="attr-name rk">Carisma</div><div class="attr-score" contenteditable="true">10</div><div class="attr-mod" contenteditable="true">+1</div><div><button class="adv-btn" data-adv="n"></button></div></div>
+        <div class="attr-box"><div class="attr-name rk">Sabedoria</div><div class="attr-score" contenteditable="true">17</div><div class="attr-mod" contenteditable="true">+4</div><div><button class="adv-btn" data-adv="n"></button></div></div>
+        <div class="attr-box"><div class="attr-name rk">Vontade</div><div class="attr-score" contenteditable="true">11</div><div class="attr-mod" contenteditable="true">+1</div><div><button class="adv-btn" data-adv="n"></button></div></div>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">
+        <strong>Referência de Regras (Livro do Jogador):</strong> Ataque: 1d20 + atributo + proficiência | Defesa Física de Referência: 10 + Agilidade/Destreza (+3) + prof. defensiva | Resistência: 1d20 + atributo + proficiência.
+      </p>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h2>Perícias</h2>
+        <table>
+          <thead><tr><th>Perícia</th><th>Bônus</th><th>Vant./Desv.</th></tr></thead>
+          <tbody>
+            <tr><td class="rk">Sorte</td><td contenteditable="true">+()</td><td><button class="adv-btn" data-adv="n"></button></td></tr>
+            <tr><td class="rk">Provocação</td><td contenteditable="true">+()</td><td><button class="adv-btn" data-adv="n"></button></td></tr>
+            <tr><td class="rk">Persuasão</td><td contenteditable="true">+()</td><td><button class="adv-btn" data-adv="n"></button></td></tr>
+            <tr><td class="rk">Sobrenatural</td><td contenteditable="true">+()</td><td><button class="adv-btn" data-adv="n"></button></td></tr>
+            <tr><td class="rk">Enganação</td><td contenteditable="true">+()</td><td><button class="adv-btn" data-adv="n"></button></td></tr>
+            <tr><td class="rk">Sobrevivência</td><td contenteditable="true">+()</td><td><button class="adv-btn" data-adv="n"></button></td></tr>
+            <tr><td class="rk">Furtividade</td><td contenteditable="true">+()</td><td><button class="adv-btn" data-adv="n"></button></td></tr>
+            <tr><td class="rk">Percepção</td><td contenteditable="true">(+4)</td><td><button class="adv-btn" data-adv="n"></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Domínio Mágico & Domínio de Aura</h2>
+        <table>
+          <thead><tr><th>Domínio Mágico — Aspecto</th><th>Valor</th></tr></thead>
+          <tbody>
+            <tr><td>Controle</td><td contenteditable="true">10 (+2)</td></tr>
+            <tr><td>Afinidade</td><td contenteditable="true">—</td></tr>
+            <tr><td>Compreensão</td><td contenteditable="true">10 (+2)</td></tr>
+          </tbody>
+        </table>
+        <br/>
+        <table>
+          <thead><tr><th>Domínio de Aura — Aspecto</th><th>Valor</th></tr></thead>
+          <tbody>
+            <tr><td>Densidade</td><td contenteditable="true">8</td></tr>
+            <tr><td>Controle</td><td contenteditable="true">8</td></tr>
+            <tr><td>Projeção</td><td contenteditable="true">8</td></tr>
+            <tr><td>Domínio</td><td contenteditable="true">8</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 2: HABILIDADES -->
+  <div id="tab-habilidades" class="tab-content">
+    <div class="panel">
+      <h2>Habilidade de Classe — Necromancer / Conjurador (28) & Necromante (062) • Setor: Invocação</h2>
+      <div class="spell-item">
+        <strong>Conjurador (28) — Passiva (Forma Concebida):</strong> Materializa formas simples a partir de concepção mágica. Atributo principal: Inteligência · Secundários: Vontade e Agilidade.
+      </div>
+      <div class="spell-item">
+        <strong>Necromante (062 — PDF) — Passiva (Leitura dos Vestígios):</strong> Percebe resíduos vitais/necromânticos (+2 para identificá-los). Usa restos mortais e resíduos de existência; não controla almas conscientes.
+      </div>
+      <table>
+        <thead>
+          <tr><th>Habilidade</th><th>Custo</th><th>PC</th><th>Dano / Recuperação</th><th>Funcionamento</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Ferramenta Efêmera</strong></td><td contenteditable="true">10 MP</td><td contenteditable="true">3</td><td contenteditable="true">—</td><td contenteditable="true">Materializa ferramenta simples por dez minutos.</td></tr>
+          <tr><td><strong>Armamento Manifestado</strong></td><td contenteditable="true">25 MP</td><td contenteditable="true">8</td><td contenteditable="true">2d8 mágico</td><td contenteditable="true">Materializa arma ou projétil; dura até o fim do turno.</td></tr>
+          <tr><td><strong>Parede de Manifestação</strong></td><td contenteditable="true">25 MP</td><td contenteditable="true">8</td><td contenteditable="true">—</td><td contenteditable="true">Parede de até 3 m por 2 m; dura dois turnos e possui resistência limitada.</td></tr>
+          <tr><td><strong>Plataforma Suspensa</strong></td><td contenteditable="true">20 MP</td><td contenteditable="true">7</td><td contenteditable="true">—</td><td contenteditable="true">Plataforma de até 3 m por três turnos; não concede voo livre.</td></tr>
+          <tr><td><strong>Arquitetura Impossível</strong></td><td contenteditable="true">60 MP</td><td contenteditable="true">16</td><td contenteditable="true">3d8 contundente, se ofensiva</td><td contenteditable="true">Estrutura de até 9 m; massa, resistência e complexidade limitadas. <em>(Obs. Cap Nv 4 / Praticante: PC máx 12)</em></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>Magias do Grimório de Invocação</h2>
+      <div class="spell-item" contenteditable="true">
+        <strong>Expurgo Infernal</strong> — <strong>Custo:</strong> 6 MP | <strong>Área:</strong> raio de 9 m ao redor de mim<br/>
+        <strong>Dano:</strong> 2d8 · <strong>Queimação:</strong> 1d6 por 1d4 turnos.
+      </div>
+      <div class="spell-item" contenteditable="true">
+        <strong>Escudo de Pedra</strong> — <strong>Custo:</strong> 6 MP | <strong>Duração:</strong> 1 turno<br/>
+        <strong>Efeito:</strong> Bloqueia 1 ataque.
+      </div>
+      <div class="spell-item" contenteditable="true">
+        <strong>Magma</strong> — <strong>Custo:</strong> — | <strong>Alcance:</strong> 12 m | <strong>Área:</strong> 30 m<br/>
+        <strong>Dano:</strong> 6d10 de magma · <strong>Alvos:</strong> Todos os alvos da área.
+      </div>
+      <div class="spell-item" contenteditable="true">
+        <strong>Explosão Sanguínea</strong> — <strong>Custo:</strong> 4 PV<br/>
+        <strong>Dano:</strong> 2d12; 1/3 do dano retorna ao usuário. Caso o ataque elimine o alvo, o usuário fica isento do dano.
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Raça — Elfo Negro: O Abraço do Grande Espírito da Escuridão</h2>
+      <p style="margin-bottom:10px; color: #c4b5fd;"><strong>Modificadores Raciais:</strong> Vontade +2 · Agilidade +1 · Carisma -1</p>
+      <div class="list-item"><strong>1. Abraço Espiritual:</strong> Percebe manifestações espirituais relacionadas à escuridão dentro de seu campo de percepção (não revela identidade/intenção).</div>
+      <div class="list-item"><strong>2. Visão Umbral:</strong> Enxerga normalmente na escuridão natural e distingue silhuetas em pouca luz.</div>
+      <div class="list-item"><strong>3. Afinidade Umbral:</strong> +2 em testes diretamente ligados ao controle e à compreensão de magia de Trevas.</div>
+      <div class="list-item"><strong>4. Manto da Escuridão (1x/confronto · 15 MP):</strong> Escolhe antes da resolução: +2 em Furtividade ou reduz em 1d8 o dano de um ataque percebido.</div>
+      <div class="list-item"><strong>Forma Completa — Abraço da Escuridão (40 MP · 3 rodadas · 1x/confronto):</strong> +2 Vontade e +1 Agilidade; habilidades de Trevas causam +1d8 de dano; deslocamento entre sombras comuns conectadas e visíveis.</div>
+    </div>
+  </div>
+
+  <!-- ABA 3: INVOCAÇÕES -->
+  <div id="tab-invocacoes" class="tab-content">
+    <p style="margin-bottom: 16px; font-size: 0.9rem; color: var(--text-muted);">
+      <strong>Nota de Preservação:</strong> Todas as suas invocações (<strong>Salamandra</strong>, <strong>Devon</strong>, <strong>Sylph</strong> e a <strong>Criatura do Caos</strong>) possuem a grade completa de Recursos, Defesa, os 7 Atributos, Perícias, Domínios, Afinidades e Habilidades.
+    </p>
+
+    <div class="summon-card">
+      <div class="summon-header">
+        <div class="summon-portrait fire">
+          <img id="img-salamandra" src="salamandra.png" alt="Salamandra" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22250%22 height=%22250%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%231c120d%22/><text x=%2250%25%22 y=%2248%25%22 fill=%22%23f97316%22 font-family=%22sans-serif%22 font-size=%2216%22 text-anchor=%22middle%22>Salamandra</text><text x=%2250%25%22 y=%2257%25%22 fill=%22%239ca3af%22 font-family=%22sans-serif%22 font-size=%2211%22 text-anchor=%22middle%22>Alterar Foto</text></svg>'" />
+          <label class="upload-btn">
+            📷 Alterar Foto
+            <input type="file" accept="image/*" style="display:none" onchange="updateImage(event, 'img-salamandra')" />
+          </label>
+        </div>
+        <div>
+          <div class="summon-title" contenteditable="true">Invocação: Salamandra</div>
+          <div class="summon-tag" contenteditable="true">Salamandra — Nível 3 • Afinidades: Fogo · Terra</div>
+          <div class="mini-grid">
+            <div class="mini-box"><strong>Classe de Armadura</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Vida máx / atual</strong><span contenteditable="true">15 / 15</span></div><div class="mini-box"><strong>Mana máx / atual</strong><span contenteditable="true">20 / 20</span></div><div class="mini-box"><strong>AP (Aura)</strong><span contenteditable="true">—</span></div>
+          </div>
+          <h4 style="margin-top:12px; font-size:0.85rem; color:var(--text-muted);">Atributos</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Força</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Constituição</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Destreza</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Inteligência</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Carisma</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sabedoria</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Vontade</strong><span contenteditable="true">—</span></div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h4 style="font-size:0.85rem; color:var(--text-muted);">Perícias</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Sorte</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Provocação</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Persuasão</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sobrenatural</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Enganação</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sobrevivência</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Furtividade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Percepção</strong><span contenteditable="true">—</span></div></div>
+        </div>
+        <div>
+          <h4 style="font-size:0.85rem; color:var(--text-muted);">Domínios (Mágico & Aura)</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Mág. Controle</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Mág. Afinidade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Mág. Compreensão</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Densidade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Controle</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Projeção</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Domínio</strong><span contenteditable="true">—</span></div></div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <h4 style="font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">Habilidades</h4>
+        <div class="spell-item" contenteditable="true">
+          <strong>Lança de fogo</strong> — Lança arremessada que explode ao atingir o alvo, causando <strong>1d12</strong> de dano e tendo <strong>1/4</strong> de chance de queimá-lo.
+        </div>
+        <div class="spell-item" contenteditable="true">
+          <strong>Lança de pedra</strong> — Lança arremessada que explode ao atingir o alvo, causando <strong>1d12</strong> de dano e tendo <strong>1/4</strong> de chance de prendê-lo.
+        </div>
+      </div>
+    </div>
+
+    <div class="summon-card">
+      <div class="summon-header">
+        <div class="summon-portrait dark">
+          <img id="img-devon" src="devon.png" alt="Devon" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22250%22 height=%22250%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%231c0d11%22/><text x=%2250%25%22 y=%2248%25%22 fill=%22%23ef4444%22 font-family=%22sans-serif%22 font-size=%2216%22 text-anchor=%22middle%22>Devon</text><text x=%2250%25%22 y=%2257%25%22 fill=%22%239ca3af%22 font-family=%22sans-serif%22 font-size=%2211%22 text-anchor=%22middle%22>Alterar Foto</text></svg>'" />
+          <label class="upload-btn">
+            📷 Alterar Foto
+            <input type="file" accept="image/*" style="display:none" onchange="updateImage(event, 'img-devon')" />
+          </label>
+        </div>
+        <div>
+          <div class="summon-title" contenteditable="true">Invocação: Devon</div>
+          <div class="summon-tag" contenteditable="true">Afinidades: Trevas · ? • Nível 3</div>
+          <div class="mini-grid">
+            <div class="mini-box"><strong>Classe de Armadura</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Vida máx / atual</strong><span contenteditable="true">— / —</span></div><div class="mini-box"><strong>Mana máx / atual</strong><span contenteditable="true">— / —</span></div><div class="mini-box"><strong>AP (Aura)</strong><span contenteditable="true">—</span></div>
+          </div>
+          <h4 style="margin-top:12px; font-size:0.85rem; color:var(--text-muted);">Atributos</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Força</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Constituição</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Destreza</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Inteligência</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Carisma</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sabedoria</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Vontade</strong><span contenteditable="true">—</span></div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h4 style="font-size:0.85rem; color:var(--text-muted);">Perícias</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Sorte</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Provocação</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Persuasão</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sobrenatural</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Enganação</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sobrevivência</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Furtividade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Percepção</strong><span contenteditable="true">—</span></div></div>
+        </div>
+        <div>
+          <h4 style="font-size:0.85rem; color:var(--text-muted);">Domínios (Mágico & Aura)</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Mág. Controle</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Mág. Afinidade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Mág. Compreensão</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Densidade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Controle</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Projeção</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Domínio</strong><span contenteditable="true">—</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="summon-card">
+      <div class="summon-header">
+        <div class="summon-portrait water">
+          <img id="img-sylph" src="sylph.png" alt="Sylph" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22250%22 height=%22250%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%230c1824%22/><text x=%2250%25%22 y=%2248%25%22 fill=%22%2338bdf8%22 font-family=%22sans-serif%22 font-size=%2216%22 text-anchor=%22middle%22>Sylph</text><text x=%2250%25%22 y=%2257%25%22 fill=%22%239ca3af%22 font-family=%22sans-serif%22 font-size=%2211%22 text-anchor=%22middle%22>Alterar Foto</text></svg>'" />
+          <label class="upload-btn">
+            📷 Alterar Foto
+            <input type="file" accept="image/*" style="display:none" onchange="updateImage(event, 'img-sylph')" />
+          </label>
+        </div>
+        <div>
+          <div class="summon-title" contenteditable="true">Invocação: Sylph</div>
+          <div class="summon-tag" contenteditable="true">Sylph — Elemento Água</div>
+          <div class="mini-grid">
+            <div class="mini-box"><strong>Classe de Armadura</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Vida máx / atual</strong><span contenteditable="true">— / —</span></div><div class="mini-box"><strong>Mana máx / atual</strong><span contenteditable="true">— / —</span></div><div class="mini-box"><strong>AP (Aura)</strong><span contenteditable="true">—</span></div>
+          </div>
+          <h4 style="margin-top:12px; font-size:0.85rem; color:var(--text-muted);">Atributos</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Força</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Constituição</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Destreza</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Inteligência</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Carisma</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sabedoria</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Vontade</strong><span contenteditable="true">—</span></div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h4 style="font-size:0.85rem; color:var(--text-muted);">Perícias</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Sorte</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Provocação</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Persuasão</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sobrenatural</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Enganação</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Sobrevivência</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Furtividade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Percepção</strong><span contenteditable="true">—</span></div></div>
+        </div>
+        <div>
+          <h4 style="font-size:0.85rem; color:var(--text-muted);">Domínios (Mágico & Aura)</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Mág. Controle</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Mág. Afinidade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Mág. Compreensão</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Densidade</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Controle</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Projeção</strong><span contenteditable="true">—</span></div><div class="mini-box"><strong>Aura Domínio</strong><span contenteditable="true">—</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="summon-card">
+      <div class="summon-header">
+        <div class="summon-portrait chaos">
+          <img id="img-caos" src="data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22250%22 height=%22250%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23140f1d%22/><text x=%2250%25%22 y=%2245%25%22 fill=%22%23a855f7%22 font-family=%22sans-serif%22 font-size=%2228%22 text-anchor=%22middle%22>?</text><text x=%2250%25%22 y=%2260%25%22 fill=%22%239ca3af%22 font-family=%22sans-serif%22 font-size=%2212%22 text-anchor=%22middle%22>Entidade do Caos</text></svg>" alt="Criatura do Caos" />
+          <label class="upload-btn">
+            📷 Adicionar Foto
+            <input type="file" accept="image/*" style="display:none" onchange="updateImage(event, 'img-caos')" />
+          </label>
+        </div>
+        <div>
+          <div class="summon-title" contenteditable="true">Invocação: Criatura do Caos (Entidade Desconhecida)</div>
+          <div class="summon-tag" contenteditable="true">Elemento: CAOS · Status: ?</div>
+          <div class="mini-grid">
+            <div class="mini-box"><strong>Classe de Armadura</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Vida máx / atual</strong><span contenteditable="true">? / ?</span></div><div class="mini-box"><strong>Mana máx / atual</strong><span contenteditable="true">? / ?</span></div><div class="mini-box"><strong>AP (Aura)</strong><span contenteditable="true">?</span></div>
+          </div>
+          <h4 style="margin-top:12px; font-size:0.85rem; color:var(--text-muted);">Atributos</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Força</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Constituição</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Destreza</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Inteligência</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Carisma</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Sabedoria</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Vontade</strong><span contenteditable="true">?</span></div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h4 style="font-size:0.85rem; color:var(--text-muted);">Perícias</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Sorte</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Provocação</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Persuasão</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Sobrenatural</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Enganação</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Sobrevivência</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Furtividade</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Percepção</strong><span contenteditable="true">?</span></div></div>
+        </div>
+        <div>
+          <h4 style="font-size:0.85rem; color:var(--text-muted);">Domínios (Mágico & Aura)</h4>
+          <div class="mini-grid"><div class="mini-box"><strong>Mág. Controle</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Mág. Afinidade</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Mág. Compreensão</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Aura Densidade</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Aura Controle</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Aura Projeção</strong><span contenteditable="true">?</span></div><div class="mini-box"><strong>Aura Domínio</strong><span contenteditable="true">?</span></div></div>
+        </div>
+      </div>
+      <div class="spell-item" contenteditable="true">
+        <strong>Habilidades:</strong> ? (A descobrir na campanha)
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ABA 4: BÊNÇÃOS -->
+  <div id="tab-bencaos" class="tab-content">
+    <div class="two-col">
+      <div class="panel">
+        <h2>Bênçãos</h2>
+        <div class="list-item" contenteditable="true"><strong>Mãos Habilidosas</strong> — Você possui facilidade para trabalhos manuais, artesanato e fabricação.</div>
+        <div class="list-item" contenteditable="true"><strong>Soberania Elemental</strong> — Sua afinidade elemental responde de maneira excepcional aos seus comandos.</div>
+        <div class="list-item" contenteditable="true"><strong>Herdeiro da Origem</strong> — Você nasceu com uma ligação desconhecida com forças anteriores à criação do mundo.</div>
+        <div class="list-item" contenteditable="true"><strong>Bênção do Herói</strong></div>
+        <div class="list-item" contenteditable="true"><strong>Bênção de Merlim</strong></div>
+      </div>
+
+      <div class="panel">
+        <h2>Maldições, Proficiências & Defeitos</h2>
+        <div class="list-item" contenteditable="true"><strong>Olhos da Agonia</strong> — Observar ferimentos graves provoca dor física em você.</div>
+        <div class="list-item" contenteditable="true"><strong>Sombra Independente</strong> — Sua sombra ocasionalmente realiza movimentos que não correspondem aos seus.</div>
+        <div class="list-item" contenteditable="true"><strong>Coração de Cinzas</strong> — Você possui dificuldade para experimentar determinadas emoções positivas.</div>
+        <div class="list-item" contenteditable="true"><strong>Proficiências:</strong> A definir.</div>
+        <div class="list-item" contenteditable="true"><strong>Defeitos:</strong> Perdeu a perna direita.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 5: ANOTAÇÕES -->
+  <div id="tab-notas" class="tab-content">
+    <div class="panel">
+      <h2>Área de Anotações & Futuras Alterações (Salvamento Automático)</h2>
+      <textarea id="notes-field" class="notes-area" oninput="saveData(false)" placeholder="Espaço livre para anotar mudanças futuras na ficha de Sarthis Telvanni, evolução de Domínio (Praticante → Especialista), criação de técnicas pelo sistema de PC/CD do Livro do Jogador, e os status revelados de Salamandra, Devon, Sylph e da Criatura do Caos."></textarea>
+      <p style="margin-top: 8px; font-size: 0.8rem; color: #10b981;">✓ Alterações salvas automaticamente no navegador.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'sarthis_telvanni_sheet_v2';
+  const MODE_KEY = 'sarthis_telvanni_roll_mode';
+  // Servidor (Node + MongoDB). Se abrir o arquivo direto do disco, aponta para o servidor local.
+  const API = location.protocol === 'file:' ? 'https://sarthis-tau.vercel.app/' : '';
+  const IMG_KEYS = ['sarthis', 'salamandra', 'devon', 'sylph', 'caos'];
+  let ready = false, saveTimer = null;
+
+  function openTab(evt, tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    evt.currentTarget.classList.add('active');
+  }
+
+  function setStatus(s) {
+    const el = document.getElementById('sync-status');
+    const map = { saving: ['⏳ Salvando…', ''], ok: ['☁ Sincronizado com o banco', 'ok'], off: ['⚠ Sem conexão com o banco (salvo só neste navegador)', 'off'] };
+    el.textContent = map[s][0];
+    el.className = 'sync ' + map[s][1];
+  }
+
+  /* ---------- Fotos (coleção "fotos") ---------- */
+  function isPhoto(src) { return src && src.startsWith('data:image/') && !src.startsWith('data:image/svg+xml;utf8,'); }
+
+  async function pushFoto(key) {
+    const src = document.getElementById('img-' + key).src;
+    if (!isPhoto(src)) return;
+    try {
+      const r = await fetch(API + '/api/fotos/' + key, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: src }) });
+      if (!r.ok) throw new Error(r.status);
+      setStatus('ok');
+    } catch (e) { setStatus('off'); }
+  }
+
+  function updateImage(event, imgId) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById(imgId).src = e.target.result;
+      cacheLocal();
+      if (ready) { setStatus('saving'); pushFoto(imgId.replace('img-', '')); }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------- Coleta dos dados da ficha ---------- */
+  const txt = el => (el ? el.textContent.trim() : '');
+
+  function getCampos() {
+    const vit = c => { const s = document.querySelectorAll('.vital-card.' + c + ' .vital-value span'); return { atual: txt(s[0]), max: txt(s[1]) }; };
+    const atributos = Array.from(document.querySelectorAll('.attr-box')).map(b => ({
+      nome: txt(b.querySelector('.attr-name')), valor: txt(b.querySelector('.attr-score')),
+      modificador: txt(b.querySelector('.attr-mod')), vantagem: b.querySelector('.adv-btn').dataset.adv
+    }));
+    const pericias = Array.from(document.querySelectorAll('#tab-atributos td.rk')).map(td => ({
+      nome: txt(td), bonus: txt(td.nextElementSibling), vantagem: td.parentElement.querySelector('.adv-btn').dataset.adv
+    }));
+    const invocacoes = Array.from(document.querySelectorAll('.summon-card')).map(c => ({
+      nome: txt(c.querySelector('.summon-title')), descricao: txt(c.querySelector('.summon-tag')),
+      campos: Array.from(c.querySelectorAll('.mini-box')).map(m => ({ nome: txt(m.querySelector('strong')), valor: txt(m.querySelector('span')) }))
+    }));
+    return {
+      nome: txt(document.querySelector('.char-info h1')), subtitulo: txt(document.querySelector('.subtitle')),
+      vida: vit('hp'), mana: vit('mp'), aura: vit('ap'), classe_armadura: txt(document.querySelector('.vital-card.ca .vital-value')),
+      atributos, pericias, invocacoes
+    };
+  }
+
+  function getSheetData() {
+    return {
+      campos: getCampos(),
+      editables: Array.from(document.querySelectorAll('[contenteditable="true"]')).map(el => el.innerHTML),
+      adv: getAdvList(),
+      notas: document.getElementById('notes-field').value
+    };
+  }
+
+  function applySheetData(data) {
+    if (!data) return;
+    if (data.editables) {
+      const els = document.querySelectorAll('[contenteditable="true"]');
+      data.editables.forEach((val, idx) => { if (els[idx]) els[idx].innerHTML = val; });
+    }
+    if (data.adv) applyAdvList(data.adv);
+    if (data.notes !== undefined && data.notas === undefined) data.notas = data.notes; // formato antigo
+    if (data.images && !data.fotos) { data.fotos = {}; IMG_KEYS.forEach(k => { if (isPhoto(data.images[k])) data.fotos[k] = data.images[k]; }); }
+    if (data.notas !== undefined) document.getElementById('notes-field').value = data.notas;
+    if (data.fotos) IMG_KEYS.forEach(k => { if (data.fotos[k]) document.getElementById('img-' + k).src = data.fotos[k]; });
+  }
+
+  /* ---------- Cache local (reserva caso o banco esteja fora do ar) ---------- */
+  function cacheLocal() {
+    const d = getSheetData(); delete d.campos;
+    d.fotos = {};
+    IMG_KEYS.forEach(k => { const s = document.getElementById('img-' + k).src; if (isPhoto(s)) d.fotos[k] = s; });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+    catch (e) { delete d.fotos; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch (e2) {} }
+  }
+
+  /* ---------- Sincronização com o MongoDB (via servidor) ---------- */
+  async function pushToServer(notify) {
+    if (!ready) return;
+    try {
+      const r = await fetch(API + '/api/ficha', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getSheetData()) });
+      if (!r.ok) throw new Error(r.status);
+      setStatus('ok');
+      if (notify) alert('Ficha salva no banco de dados!');
+    } catch (e) {
+      setStatus('off');
+      if (notify) alert('Não foi possível salvar no banco. Confira se o servidor está rodando (npm start).');
+    }
+  }
+
+  function saveData(notify = false) {
+    cacheLocal();
+    if (!ready) return;
+    clearTimeout(saveTimer);
+    setStatus('saving');
+    if (notify) pushToServer(true);
+    else saveTimer = setTimeout(() => pushToServer(false), 800);
+  }
+
+  async function loadAll() {
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+    try {
+      const [fr, pr] = await Promise.all([fetch(API + '/api/ficha'), fetch(API + '/api/fotos')]);
+      if (!fr.ok || !pr.ok) throw new Error('api');
+      const doc = await fr.json();
+      const fotos = await pr.json();
+      if (doc && doc.editables) {
+        applySheetData({ editables: doc.editables, adv: doc.adv, notas: doc.notas, fotos });
+        ready = true;
+        setStatus('ok');
+      } else {
+        // banco vazio: envia o que já existe neste navegador (ou o padrão)
+        if (local) applySheetData(local);
+        ready = true;
+        await pushToServer(false);
+        for (const k of IMG_KEYS) await pushFoto(k);
+      }
+      cacheLocal();
+    } catch (e) {
+      if (local) applySheetData(local);
+      setStatus('off');
+      // tenta reconectar a cada 15 s; ao voltar, o que estiver na tela é enviado ao banco
+      setTimeout(loadAfterOffline, 15000);
+    }
+  }
+  async function loadAfterOffline() {
+    try {
+      const r = await fetch(API + '/api/ficha');
+      if (!r.ok) throw new Error('api');
+      ready = true;
+      await pushToServer(false);
+      for (const k of IMG_KEYS) await pushFoto(k);
+    } catch (e) { setTimeout(loadAfterOffline, 15000); }
+  }
+
+  async function resetSheet() {
+    if (!confirm('Deseja apagar a ficha do banco de dados e restaurar os valores padrão?')) return;
+    try { await fetch(API + '/api/ficha', { method: 'DELETE' }); } catch (e) {}
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+
+  document.querySelectorAll('[contenteditable="true"]').forEach(el => {
+    el.addEventListener('input', () => saveData(false));
+  });
+
+  /* ================= ROLAGEM DE DADOS ================= */
+  let rollMode = 'n';
+  const rollHist = [];
+  const $r = id => document.getElementById(id);
+  const ADV_LABEL = { n: '— Normal', a: '▲ Vantagem', d: '▼ Desvantagem' };
+  const ADV_NEXT = { n: 'a', a: 'd', d: 'n' };
+  const ADV_VAL = { n: 0, a: 1, d: -1 };
+
+  function setAdv(btn, m) { btn.dataset.adv = m; btn.textContent = ADV_LABEL[m]; }
+  function getAdvList() { return Array.from(document.querySelectorAll('.adv-btn')).map(b => b.dataset.adv); }
+  function applyAdvList(list) {
+    if (!Array.isArray(list)) return;
+    document.querySelectorAll('.adv-btn').forEach((b, i) => setAdv(b, list[i] || 'n'));
+  }
+  document.querySelectorAll('.adv-btn').forEach(b => {
+    setAdv(b, b.dataset.adv || 'n');
+    b.title = 'Clique para alternar: Normal → Vantagem → Desvantagem';
+    b.addEventListener('click', () => { setAdv(b, ADV_NEXT[b.dataset.adv]); saveData(false); });
+  });
+
+  function setMode(m) {
+    rollMode = m;
+    document.querySelectorAll('.rm-btn').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+  }
+
+  function rnd(n) {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return (a[0] % n) + 1;
+  }
+
+  // vantagem do atributo + situação do momento; opostas se anulam
+  function effMode(stat) {
+    const s = ADV_VAL[stat] + ADV_VAL[rollMode];
+    return s > 0 ? 'a' : s < 0 ? 'd' : 'n';
+  }
+
+  // O modo se aplica ao primeiro 1d20 da expressão
+  function evalDice(expr, mode) {
+    const s = expr.replace(/\s+/g, '').toLowerCase();
+    if (!/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(s)) return null;
+    const terms = s.match(/[+-]?(\d*d\d+|\d+)/g);
+    let total = 0, nat = null, used = false;
+    const parts = [];
+    for (const t of terms) {
+      const sign = t[0] === '-' ? -1 : 1;
+      const body = t.replace(/^[+-]/, '');
+      if (body.includes('d')) {
+        let [n, d] = body.split('d');
+        n = n === '' ? 1 : parseInt(n); d = parseInt(d);
+        if (n < 1 || n > 100 || d < 2 || d > 1000) return null;
+        let rolls = [], out = '';
+        if (mode !== 'n' && n === 1 && d === 20 && sign === 1 && !used) {
+          used = true;
+          const r = [rnd(20), rnd(20)];
+          const keep = mode === 'a' ? Math.max(r[0], r[1]) : Math.min(r[0], r[1]);
+          const drop = r[0] === keep ? r[1] : r[0];
+          rolls = [keep];
+          out = keep + ' <s>' + drop + '</s>';
+        } else {
+          for (let i = 0; i < n; i++) rolls.push(rnd(d));
+          out = rolls.join(', ');
+        }
+        if (n === 1 && d === 20 && nat === null) nat = rolls[0];
+        total += sign * rolls.reduce((a, b) => a + b, 0);
+        parts.push((sign < 0 ? '−' : (parts.length ? '+' : '')) + '[' + out + ']');
+      } else {
+        const v = parseInt(body);
+        total += sign * v;
+        parts.push((sign < 0 ? '−' : '+') + v);
+      }
+    }
+    return { total, nat, detail: parts.join(' '), used };
+  }
+
+  function doRoll(expr, label, stat) {
+    stat = stat || 'n';
+    const mode = effMode(stat);
+    const r = evalDice(expr, mode);
+    const out = $r('roll-out');
+    if (!r) { out.innerHTML = '<span class="rb-det" style="color:var(--accent-red)">Expressão inválida: ' + expr + '</span>'; return; }
+    const cls = r.nat === 20 ? 'crit' : (r.nat === 1 ? 'fail' : '');
+    let tag = '';
+    if (r.used) {
+      tag = mode === 'a' ? ' · vantagem' : mode === 'd' ? ' · desvantagem' : (stat !== 'n' ? ' · vant. e desv. se anulam' : '');
+    }
+    const note = r.nat === 20 ? ' 🌟' : r.nat === 1 ? ' 💀' : '';
+    const txt = (label ? label + ' · ' : '') + expr + ' ' + r.detail + tag + note;
+    out.innerHTML = '<b class="' + cls + '">' + r.total + '</b><span class="rb-det">' + txt + '</span>';
+    rollHist.unshift('<div><b>' + r.total + '</b> ' + txt + '</div>');
+    if (rollHist.length > 30) rollHist.pop();
+    $r('roll-hist').innerHTML = rollHist.join('');
+  }
+
+  function bonusFrom(text) {
+    const m = (text || '').match(/[+\-−]\s*\d+/) || (text || '').match(/\d+/);
+    return m ? parseInt(m[0].replace('−', '-').replace(/\s+/g, '')) : 0;
+  }
+
+  document.querySelectorAll('.rm-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+  document.querySelectorAll('.roll-bar [data-d]').forEach(b => b.addEventListener('click', () => doRoll(b.dataset.d, '', 'n')));
+  $r('roll-go').addEventListener('click', () => doRoll($r('roll-expr').value, '', 'n'));
+  $r('roll-expr').addEventListener('keydown', e => { if (e.key === 'Enter') doRoll($r('roll-expr').value, '', 'n'); });
+  $r('hist-btn').addEventListener('click', () => $r('roll-hist').classList.toggle('open'));
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#roll-bar')) $r('roll-hist').classList.remove('open');
+  });
+
+  // Atributos e Perícias: 1d20 + bônus, com a Vant./Desv. do próprio atributo/perícia
+  document.querySelectorAll('.rk').forEach(el => {
+    el.title = 'Clique para rolar 1d20 + bônus (usa a Vant./Desv. deste item)';
+    el.addEventListener('click', () => {
+      const isAttr = el.classList.contains('attr-name');
+      const scope = isAttr ? el.parentElement : el.parentElement;
+      const valEl = isAttr ? scope.querySelector('.attr-mod') : el.nextElementSibling;
+      const advBtn = scope.querySelector('.adv-btn');
+      const b = bonusFrom(valEl ? valEl.textContent : '');
+      doRoll('1d20' + (b >= 0 ? '+' : '') + b, el.textContent.trim(), advBtn ? advBtn.dataset.adv : 'n');
+    });
+  });
+
+  // Ctrl/Alt + clique sobre qualquer dado escrito (2d8, 6d10, 1d6+2...)
+  const DICE_RE = /\d*d\d+(?:\s*[+-]\s*\d+)?/gi;
+  document.addEventListener('click', e => {
+    if (!(e.ctrlKey || e.metaKey || e.altKey)) return;
+    let node = null, off = 0;
+    if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(e.clientX, e.clientY);
+      if (r) { node = r.startContainer; off = r.startOffset; }
+    } else if (document.caretPositionFromPoint) {
+      const p = document.caretPositionFromPoint(e.clientX, e.clientY);
+      if (p) { node = p.offsetNode; off = p.offset; }
+    }
+    const text = node && node.nodeType === 3 ? node.textContent : (e.target.textContent || '');
+    let chosen = null, first = null, mt;
+    DICE_RE.lastIndex = 0;
+    while ((mt = DICE_RE.exec(text))) {
+      if (!first) first = mt[0];
+      if (node && node.nodeType === 3 && off >= mt.index && off <= mt.index + mt[0].length) { chosen = mt[0]; break; }
+    }
+    chosen = chosen || first;
+    if (!chosen) return;
+    e.preventDefault();
+    const block = e.target.closest('.spell-item,tr,.list-item,.summon-card');
+    const st = block && block.querySelector('strong');
+    doRoll(chosen.replace(/\s+/g, ''), st ? st.textContent.replace(/[—:]+$/, '').trim() : '', 'n');
+  }, true);
+
+  try { setMode(localStorage.getItem(MODE_KEY) || 'n'); } catch (e) { setMode('n'); }
+
+  loadAll();
+</script>
+
+</body>
+</html>
